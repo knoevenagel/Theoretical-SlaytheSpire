@@ -1,0 +1,300 @@
+% !TeX program = xelatex
+% UTF-8. Compile twice with XeLaTeX (TeX Live with Chinese support).
+\documentclass[UTF8,11pt,a4paper,fontset=fandol,scheme=chinese]{ctexart}
+\usepackage[margin=26mm,top=25mm,bottom=25mm,headheight=23pt,headsep=7mm,footskip=12mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,array,booktabs,xcolor,fancyhdr,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[unicode,bookmarksnumbered,hyperfootnotes=false]{hyperref}
+\definecolor{ink}{HTML}{173E57}
+\definecolor{rulegray}{HTML}{758898}
+\definecolor{quiet}{HTML}{465564}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink,
+ pdftitle={杀戮尖塔可以任意唐},
+ pdfauthor={astra6.3, 酥饼},
+ pdfsubject={单人故障机器人的二计数器机模拟},
+ pdfkeywords={杀戮尖塔(Slay the Spire), 杀戮尖塔2（Slay the Spire 2）, 计算复杂性理论, 图灵机, 图灵完备, 无限出牌循环}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{quiet}杀戮尖塔可以任意唐}
+\fancyhead[R]{\small\color{quiet}astra6.3\enspace $\cdot$ \enspace 酥饼}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\ctexset{
+ section={name={,},number=\arabic{section},format=\Large\bfseries\heiti\raggedright,
+  aftername=\quad,beforeskip=1.1em,afterskip=.55em},
+ subsection={format=\large\bfseries\heiti\raggedright,aftername=\enspace,
+  beforeskip=.86em,afterskip=.35em},
+ bibname=参考文献}
+\setlength{\parindent}{2\ccwd}
+\setlength{\parskip}{.14em}
+\linespread{1.31}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\newcommand{\lead}[1]{\par\noindent{\bfseries\color{ink}#1}\enspace}
+\newcommand{\key}[1]{\textbf{#1}\enspace}
+\newcommand{\card}[1]{\textsf{#1}}
+\newcommand{\op}[1]{\mathrm{#1}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\cost}{\tau}
+\newcommand{\refweb}[2]{\href{#1}{#2}}
+\newcommand{\tabl}[2]{\par\smallskip\noindent\begin{minipage}{\linewidth}\centering\small
+  \refstepcounter{table}\textbf{表~\thetable}\quad #1\label{#2}\par\vspace{.35em}}
+\newcommand{\etabl}{\par\end{minipage}\par\smallskip}
+\newcommand{\affil}[1]{\textsuperscript{\normalfont\small #1}}
+\begin{document}
+\setlength{\abovedisplayskip}{.55em}
+\setlength{\belowdisplayskip}{.55em}
+\setlength{\abovedisplayshortskip}{.3em}
+\setlength{\belowdisplayshortskip}{.35em}
+\thispagestyle{plain}
+\begin{center}
+{\fontsize{25}{32}\selectfont\bfseries 杀戮尖塔可以任意唐\par}
+\vspace{.9em}
+{\large astra6.3\affil{1}\hspace{2.5em}酥饼\affil{2,*}\par}
+\vspace{.24em}
+{\small \affil{1}OpenAI\hspace{2.8em}\affil{2}上海交通大学\par}
+\vspace{.3em}
+{\small\color{quiet}预印本\quad 2026 年 12 月 29 日\par}
+\end{center}
+\vspace{-.35em}
+\begingroup\renewcommand\thefootnote{*}\footnotetext{通讯作者：酥饼，\href{mailto:742891860@qq.com}{742891860@qq.com}。}\endgroup
+\begin{center}\begin{minipage}{.91\linewidth}
+\small
+\centerline{\bfseries 摘\quad 要}
+\smallskip
+\setlength{\parindent}{2\ccwd}
+\textbf{即使敌人只剩一点血，必胜打法的出牌次数也没有上界。}在回合制卡牌游戏《杀戮尖塔》中，玩家通过出牌削减敌人的生命值。玩家把能在一回合内反复出牌、却要打成千上万张才造成少量伤害的打法戏称为“唐诗无限”。我们用击杀指定血量敌人所需的出牌数定义唐度。在《杀戮尖塔~2》的理论模型中，我们让单人角色“故障机器人”用十张牌模拟一台通用计算机，以弃牌堆作为存储器。一个五行程序使每六点伤害恰需 $378N+280$ 次出牌，其中 $N$ 是启动时写入的标记数。无论 $N$ 多大，该程序总能击杀任意有限血量的目标。
+\par\smallskip\noindent\textbf{关键词}\quad\begin{tabular}[t]{@{}l@{}}
+杀戮尖塔(Slay the Spire)\quad 杀戮尖塔2（Slay the Spire 2）\\
+计算复杂性理论\quad 图灵机\quad 图灵完备\quad 无限出牌循环
+\end{tabular}
+\end{minipage}\end{center}
+
+\section{引言}
+\subsection{唐诗无限与唐度}
+
+\lead{唐诗无限能一直出牌，敌人的血条却几乎不动。}在《杀戮尖塔》里，玩家沿途收集卡牌，战斗时从抽牌堆抽取几张作为手牌。打牌通常要支付能量，俗称“费”。攻击牌能降低对手的生命值，防御牌能提供吸收伤害的格挡。敌人生命值降到零，战斗就结束。
+
+用过的牌通常进入弃牌堆。有些牌能取回用过的牌，另一些能补回能量。若能反复取牌并付清费用，就能在敌人行动前一直出牌，这就是“无限”。例如，两张零费牌若能互相抽回，就可以交替打出。若每轮只打一点，击杀一百血的敌人就要循环一百次。
+
+\noindent\key{定义 1（唐诗无限）}构造 $P$ 由启动条件和有限的出牌规则表组成。规则表根据可见的战斗信息决定出牌、选牌和分支。设目标不反制、无格挡，血量为正整数 $h$。若对每个 $h$，启动后都能按规则在同一回合内经有限次出牌击杀目标，就称 $P$ 为有效的输出无限。本文将刻意提高出牌成本的这类构造称为唐诗无限。
+
+\noindent\key{定义 2（唐度）}把目标的生命值暂时设为无穷。记 $D_P(t)$ 为按 $P$ 手动出牌 $t$ 次后的累计伤害。固定洗牌顺序等随机结果，规则表不读取剩余血量。定义
+\begin{equation}\label{eq:tau}
+  \cost_P(h)=\min\{t\in\N\mid D_P(t)\ge h\},\qquad \min\varnothing=+\infty .
+\end{equation}
+“重放”会额外执行牌的效果，仍只算一次手动出牌。式~\eqref{eq:tau} 取这条轨迹首次达到目标的时刻。同一副牌的另一种打法对应另一个程序。
+
+\lead{“任意唐”指每点伤害的出牌成本可以超过任意给定的数。}我们要证明
+\begin{equation}\label{eq:goal}
+  \forall L>0\quad\exists P\quad\forall h\ge 1,\qquad Lh<\cost_P(h)<\infty .
+\end{equation}
+例如取 $L=10^6$，每点伤害平均要打超过一百万张牌，敌人却一定会倒下。所有计数均从启动完成时开始。
+
+
+\newpage
+\subsection{从玩家的嵌套循环到忙碌海狸}
+
+\lead{几行出牌规则可以描述一场长到无法实操的战斗。}ChatJPG 的构造\cite{chatjpg}先用 100 张牌换 1 点能量，同时亏 20 点格挡，再用 10 张牌把这点能量换成 21 点格挡。合起来，110 张牌只净赚 1 点格挡。把这个小循环做 20 遍，再做一次前半段，就能以 $20\times110+100=2300$ 张牌的代价净赚 1 点能量。一个循环的产物成了下一层循环的原料。
+
+韶关的星辰\cite{star}进一步把格挡折算成出牌机会、抽牌机会和能量，层层调用这些操作。风吹冰河雨\cite{rain}让卡牌费用逐次增加，直到整数溢出归零，使两次有效攻击之间相隔数十亿次出牌。百花缭不乱\cite{anger}则让不造成伤害的“愤怒”不断复制，牌堆越厚，下一张能造成伤害的牌就越难抽到。最后一个例子还解释了为什么唐度适合写成血量的函数。
+
+\lead{这正是大数数学里“用短规则表示大数”的问题。}在大数竞赛中，参赛者用有限篇幅描述尽可能大的整数\cite{aaronson}。图灵机是一种按有限规则在纸带上读写符号的抽象计算机。它的程序可以很短，执行步数却极大。拿运行步数参赛，就得到忙碌海狸问题（Busy Beaver，BB）的一种经典形式\cite{rado}。给定 $s$ 个状态，从空白纸带出发，在所有最终停机的二符号图灵机中，哪台运行最久？一台永远运行的机器不能参赛，正如一套永远打不出伤害的牌无法赢下战斗。
+
+\subsection{从击杀到停机}
+
+\lead{把击杀设为停机信号，就能用出牌次数度量运行时间。}给定 $P$ 和 $h$，令图灵机 $M_P$ 在纸带上记录牌局，逐张模拟出牌与结算，首次达到 $h$ 点伤害时停机。若中途无牌可打且未能击杀，就转入空循环。于是
+\begin{equation}\label{eq:halt}
+   \cost_P(h)<\infty \quad\Longleftrightarrow\quad M_P(h)\ \text{停机}.
+\end{equation}
+\lead{要比较运行时间，先得知道程序会不会停。}在牌局里，给定血量对应一次停机判断。要保证这套打法能击杀任何有限血量的敌人，就要证明它对每个正整数输入都停机。\par
+
+\lead{真正有用的是反过来问，能否用牌局模拟任意一台图灵机？}若能，便称这个战斗系统具有图灵完备性。我们可以把一个运行很久才停机的程序放在两次攻击之间，让计算恰好在下一次出手前完成。
+
+\subsection{为什么图灵完备性可以带来任意高的唐度}
+
+\lead{诀窍是每次攻击前都重新计算。}第~\ref{sec:proof} 节将给出一种通用模拟，每执行一条机器指令至少要手动出一张牌，计算期间没有伤害，只有输出指令才打出六点伤害。
+
+给定有效的 $P$，让新程序 $Q$ 在第 $k$ 次攻击前，先在牌局内部逐张模拟 $P$ 击杀 $6k$ 血敌人的全过程，每模拟一张至少执行一条机器指令。完成后再走一步并输出。由于 $P$ 总能停机，$Q$ 每次也都能完成计算。若 $6(k-1)<h\le 6k$，仅第 $k$ 轮就保证
+\begin{equation}\label{eq:dominates}
+   \cost_Q(h)\ \ge\ \cost_P(6k)+1\ >\ \cost_P(h).
+\end{equation}
+最后一步用到了 $\cost_P$ 随血量单调不减。这给出了超越任一已知构造的方法。若目标只是让单位伤害成本超过给定的常数，第~\ref{sec:five} 节的五行程序就够了。
+
+\newpage
+\section{理论模型与方法}\label{sec:model}
+\lead{存储可以随牌堆增长，手牌和能量始终有界。}我们把《杀戮尖塔》的理论解释器称为 TSTS（Theoretical Slay the Spire）。本文按《杀戮尖塔~2》v0.115.0 的牌面和结算顺序解释出牌\cite{game}。每个时刻牌堆都是有限的，容量没有预设上界。保留十张手牌的限制，忽略不影响本回合的累计量。
+
+解释器按有限规则表打牌和选牌，只需判断弃牌堆里是否存在指定名称的牌。这可用有限状态逐张扫描完成。全部可增长的存储都在牌局中。\par
+
+\lead{两个计数器加上一张有限指令表，就能完成通用计算。}明斯基证明了带有限控制的二计数器机可以模拟任意图灵机\cite{minsky,horbach}。用 $q$ 表示行号，$X,Y$ 表示两个非负整数寄存器。只需实现以下指令，其中 $C$ 代表任一寄存器，$j,k$ 是程序中的固定行号。
+\begin{align*}
+\op{INC}(C,j) &:\quad C\gets C+1,\quad q\gets j,\\
+\op{DECJZ}(C,j,k) &:\quad
+ \begin{cases}
+ q\gets j & C=0,\\
+ C\gets C-1,\quad q\gets k & C>0,
+ \end{cases}\\
+\op{HALT} &:\quad \text{结束模拟。}
+\end{align*}
+要在输出后继续运行，可用输出并跳转指令 $\op{OUT}(j)$ 代替停机出口。
+
+\subsection{单人牌组和启动条件}
+\lead{十张牌中，真正负责反复取牌的是两张全息影像。}使用角色故障机器人，借助遗物棱彩宝石取得其他角色的牌。牌名后的加号表示升级。“消耗”指本场战斗中把牌移到消耗堆。选择没有反制的敌人，约定启动后没有其他影响费用、取牌、攻击或回合长度的效果。
+\tabl{十张起始牌及一种可行的抽牌顺序。}{tab:deck}
+\renewcommand{\arraystretch}{1.19}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcc l@{}}
+\toprule
+起手批次 & 牌名 & 张数 & 费用 & 与证明有关的效果\\
+\midrule
+第一回合 & 内核加速+ & 1 & 0 & 获得 3 费，在弃牌堆加入一张虚空\\
+ & 高速脱离 & 1 & 0 & 在弃牌堆加入一张晕眩\\
+ & 内存清理 & 1 & 1 & 选择一张手牌消耗，下回合获得能量\\
+ & 强撑 & 1 & 1 & 在弃牌堆加入两张伤口\\
+ & 打击 & 1 & 1 & 造成 6 点伤害\\
+\midrule
+第二回合 & 全息影像+ & 2 & 1 & 取回弃牌堆的一张牌，升级后自身不消耗\\
+ & 重构 & 2 & 1 & 一张手牌获得重放 1、费用加 1，重构消耗\\
+ & 不死 & 1 & 0 & 在弃牌堆加入一张自身的复制品\\
+\bottomrule
+\end{tabular*}
+\etabl
+
+\lead{第二回合即可启动。}第一回合结束时让五张牌全部进入弃牌堆。第二回合借助棱彩宝石以 4 费起手，分别对两张全息影像+ 使用重构，得到两张 2 费、重放 1 的全息 $H_0,H_1$。花掉剩余 2 费打出 $H_0$，依次取回内核加速+ 和强撑。按此顺序打出两张牌，剩余 2 费。手里只有 $H_1$ 与不死，弃牌堆有 $H_0$、五张工具牌、一张虚空和两张伤口。这就是程序的起点，以后所有操作都在本回合完成。
+
+
+\newpage
+\section{结果与讨论}\label{sec:proof}
+\lead{单人故障机器人可以在一个回合内模拟任意二计数器机。}核心是让两张全息影像互相取回，同时把弃牌堆变成可读写的存储器。模拟只在输出指令造成伤害。每一步都能为下一步恢复必要的手牌和能量。
+
+\subsection{用重放取牌，用复制计数}
+\lead{每次取牌都能拿回另一张全息。}记取牌操作为 $R(Z)$。打出手中的全息，先取另一张全息，重放时再选所需的牌 $Z$。两次结算后，刚打出的全息才进入弃牌堆。
+\begin{center}
+\begin{tikzpicture}[>=Stealth,font=\small,thick]
+\node[draw=rulegray,rounded corners=2pt,minimum width=4.75cm,minimum height=1.55cm,align=left] (a) at (0,0) {手牌\quad $H_0,\ \text{不死}$\\[3pt]弃牌\quad $H_1,\ Z,\ \ldots$};
+\node[draw=rulegray,rounded corners=2pt,minimum width=4.75cm,minimum height=1.55cm,align=left] (b) at (9.2,0) {手牌\quad $H_1,\ \text{不死},\ Z$\\[3pt]弃牌\quad $H_0,\ \ldots$};
+\draw[->,ink] (a.east) -- node[above=2pt] {$R(Z)$} node[below=2pt] {\footnotesize 花 2 费，出 1 张} (b.west);
+\end{tikzpicture}\par
+{\small\textbf{图 1}\quad 全息取牌前后的局部状态。省略的牌保持不变。}
+\end{center}
+
+
+\lead{补能只需两张牌。}定义 $B$ 为 $R(\text{内核加速+})$ 后立即打出内核加速+，则 $E\mapsto E-2+3=E+1$。以后只从弃牌堆选牌，不经抽牌堆。虚空只在抽到时扣费，故可一直留在弃牌堆。
+\lead{晕眩和不死记录两个数，伤口记录下一条指令。}记 $\#Z$ 为弃牌堆中牌 $Z$ 的张数。每条指令开始时，约定
+\begin{equation}\label{eq:encoding}
+  X=\#\text{晕眩},\qquad Y=\#\text{不死},\qquad q=\tfrac12\#\text{伤口}.
+\end{equation}
+手里留作母本的那张不死不计入 $Y$。启动后的配置是 $(q,X,Y)=(1,0,0)$。任意有限输入可以逐个标记写入。两个计数器的零测试只需检查相应牌是否出现在弃牌堆中。
+
+\lead{每个基本操作都恢复到 2 费和相同的手牌结构。}操作本身若花 $c$ 费，就先执行 $c$ 次补能 $B$。其中每次补能出两张牌。起始能量 2，补能后为 $2+c$，支付后回到 2。下表已计入补能的出牌。
+
+\tabl{基本操作的逐项核算。$Z$ 为弃牌堆中确实存在的标记牌。}{tab:ops}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lc l r@{}}
+\toprule
+操作 & $c$ & 补能后依次执行 & 出牌数\\
+\midrule
+$X$ 加一 & 2 & $R(\text{高速脱离})$，打出高速脱离 & $4+2=6$\\
+$Y$ 加一 & 2 & 打出不死，$R(\text{不死})$ & $4+2=6$\\
+写一对伤口 & 3 & $R(\text{强撑})$，打出强撑 & $6+2=8$\\
+删除一张 $Z$ & 5 & $R(Z)$，$R(\text{内存清理})$，打出内存清理消耗 $Z$ & $10+3=13$\\
+输出六点 & 3 & $R(\text{打击})$，打出打击 & $6+2=8$\\
+\bottomrule
+\end{tabular*}
+\etabl
+
+打出不死时，原牌和复制品均进入弃牌堆，取回其中一张便净增一张。删除时先取出额外一张不死，消耗任一张后手中仍留一张母本。工具牌用完都返回弃牌堆。删除操作的峰值为四张手牌，即一张全息、一张母本、待删标记和内存清理。所有操作中 $c\le5$，所以能量峰值为 7。内存清理的下回合奖励不会在本回合触发。
+
+\lead{两个计数器可以各自独立增减。}就数据而言，高速脱离只增加晕眩，不死只增加自身。两类标记都能被选择并消耗。强撑产生的伤口单独记录行号，也能用同一种删除操作移去。弃牌堆中无关牌的次序和数量均不影响这些操作。
+\newpage
+\subsection{逐条模拟与正确性}
+
+\lead{每条指令先读行号，再改数据，最后写入新行号。}设程序共有 $m$ 行，从第 1 行编号。只要还有伤口，就删去两张并走向有限决策树的下一层。第 $q$ 层首次没有伤口时，执行第 $q$ 行。深度至多 $m$，读行号无需外部计数器。
+
+加一行直接使用表~\ref{tab:ops}。判零减一行检查相应标记是否存在，若有就删一张并走非零分支，否则直接走零分支。跳转到第 $j$ 行只需把写一对伤口的操作固定展开 $j$ 次。输出行先写回行号，再执行一次输出，使打击成为本轮最后一张牌。停机行则退出模拟，以打击标记停机。
+
+\noindent\key{证明}初始配置满足式~\eqref{eq:encoding}。若第 $n$ 步开始时编码正确，读行号只动伤口，数据操作实现相应的计数器转移，写入阶段只添加目标行所需的伤口。表~\ref{tab:ops} 保证手牌与能量条件恢复，故第 $n+1$ 步的编码也正确。由归纳法，模拟对任意有限步数成立。每一步都需要实际出牌，普通计算指令不会造成伤害。由二计数器机的通用性，命题得证。\hfill$\square$
+
+\subsection{五行程序能有多唐}\label{sec:five}
+
+\lead{让 $N$ 个标记从左搬到右，再全部搬回来，才允许打一次。}把 $X,Y$ 想成两个盒子。在启动阶段执行 $N$ 次 $X$ 加一，得到 $(1,N,0)$。每移走一张晕眩，就在另一侧补一张不死。待晕眩用尽，再反向搬运。程序只检查盒子是否已空，运行中无需记住 $N$。
+
+\tabl{同一构造上的五行程序。每项成本已包括读、写行号。}{tab:loop}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}c l l r@{}}
+\toprule
+行号 & 指令 & 动作与下一行 & 手动出牌数\\
+\midrule
+1 & $\op{DECJZ}(X,2,3)$ & $X=0$ 到 2，否则 $X$ 减一到 3 & 42 或 63\\
+2 & $\op{DECJZ}(Y,5,4)$ & $Y=0$ 到 5，否则 $Y$ 减一到 4 & 92 或 97\\
+3 & $\op{INC}(Y,1)$ & $Y$ 加一到 1 & 92\\
+4 & $\op{INC}(X,2)$ & $X$ 加一到 2 & 126\\
+5 & $\op{OUT}(1)$ & 写回第 1 行，打击一次 & 146\\
+\bottomrule
+\end{tabular*}
+\etabl
+
+\lead{每轮恰好打出 $378N+280$ 张牌。}从第 $q$ 行跳到第 $j$ 行，删除 $q$ 对伤口花 $26q$ 张，写入 $j$ 对花 $8j$ 张，再加表~\ref{tab:ops} 的数据操作或攻击成本。例如第 1 行的非零分支花 $26+13+8\times3=63$ 张。正向搬运一次走第 1、3 行，反向走第 2、4 行。两次零分支及一次输出构成固定开销，故总成本为
+\begin{equation}\label{eq:round}
+ C_N=\underbrace{(63+92)N}_{X\to Y}+
+      \underbrace{(97+126)N}_{Y\to X}+
+      \underbrace{42+92+146}_{\text{两次判空与一次输出}}
+    =378N+280 .
+\end{equation}
+每次打击后，机器都回到 $(1,N,0)$。虚空等无关牌的累积不改变这个配置。由于最后一张牌才造成六点伤害，
+\begin{equation}\label{eq:exact}
+ \boxed{\displaystyle\cost_{P_N}(h)=(378N+280)\ceil{\frac{h}{6}}.}
+\end{equation}
+给定任意 $L>0$，取有限的 $N$ 使 $378N+280>6L$，即得式~\eqref{eq:goal}。每一轮都搬运有限次，因而任意有限血量的目标最终都会被击杀。
+
+\newpage
+\subsection{数值核验与解释}
+
+\lead{输入一百个标记，每次打击都需要 38\,080 张牌。}击杀一个 60 血的目标需要十次往返，共打出 380\,800 张牌。即使每秒能打十张，也要打 10 小时 34 分 40 秒。
+
+\lead{1\,600 组单步转移与 12 轮完整运行均符合推导。}我们用随文脚本逐张结算表~\ref{tab:deck} 中与模拟有关的效果。令 $X,Y$ 各取 $0$ 到 $3$，起始行及一般目标行各取 $1$ 到 $5$，零分支固定跳到第 1 行。对两个计数器分别测试加一和判零减一，共核验 $4^2\times 5^2\times 4=1\,600$ 次单步转移。随后，表~\ref{tab:check} 中的六组输入各连续运行两轮。启动后，手牌峰值为四张，能量峰值为七点。
+
+\tabl{五行程序的逐牌核算。每个输入连续执行两轮。}{tab:check}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular*}{.92\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+启动标记数 $N$ & 0 & 1 & 2 & 5 & 10 & 100\\
+\midrule
+单轮预测值 & 280 & 658 & 1\,036 & 2\,170 & 4\,060 & 38\,080\\
+第一轮出牌数 & 280 & 658 & 1\,036 & 2\,170 & 4\,060 & 38\,080\\
+两轮累计出牌数 & 560 & 1\,316 & 2\,072 & 4\,340 & 8\,120 & 76\,160\\
+\bottomrule
+\end{tabular*}
+\etabl
+
+\lead{牌堆越积越厚，每轮出牌数依然相同。}全息可以直接选牌。程序只读取晕眩、不死和伤口的张数，补能留下的虚空再多也不影响分支。
+
+\section{结论}
+\lead{十张牌就足以在单人战斗里实现通用计算。}两张全息影像让选择性取牌可以反复进行，三种标记牌把弃牌堆变成了可读写的存储器。给定任意出牌数，我们都能让每点伤害花费更多张牌，同时保证战斗结束。
+
+至此，我们初步建立了理论杀戮尖塔学（\emph{Theoretical SlaytheSpireology}）的基础。\par\smallskip
+\noindent\textbf{剩下的其他构造，请群友自己证明。}
+
+\section*{代码可用性（Code Availability）}
+\noindent\refweb{https://github.com/knoevenagel/Theoretical-SlaytheSpire}{\textsf{github.com/knoevenagel/Theoretical-SlaytheSpire}} 提供论文源码和核算脚本。用 Python~3.10 以上版本在仓库根目录运行 \textsf{python paper/anc/verify.py} 即可复现表~\ref{tab:check}。
+
+\begingroup
+\small
+\linespread{1.12}\selectfont
+\begin{thebibliography}{9}
+\setlength{\itemsep}{.14em}\setlength{\parskip}{0pt}
+\bibitem{chatjpg} ChatJPG．\refweb{https://www.bilibili.com/video/BV1SS411A7nC/}{尖塔无限唐中唐！一次循环 16000 张牌造成伤害高达 8 点}．哔哩哔哩，2024．
+\bibitem{star} 韶关的星辰．\refweb{https://www.bilibili.com/opus/950563300156899329}{[唐氏无限] 208655 张牌打出 15 伤！（已修改）}．哔哩哔哩，2024．
+\bibitem{rain} 风吹冰河雨．\refweb{https://www.bilibili.com/opus/944761005486899237}{【杀戮尖塔】最低效无限？45 亿张牌 12 伤！}．哔哩哔哩，2024．
+\bibitem{anger} 百花缭不乱．\refweb{https://www.bilibili.com/video/BV1unNLzXExS/}{指数级成长的神级唐氏无限，只需约七万亿次出牌便可击杀乐嘉}．哔哩哔哩，2025．
+\bibitem{aaronson} S. Aaronson. \refweb{https://www.scottaaronson.com/writings/bignumbers.pdf}{Who Can Name the Bigger Number?} 1999.
+\bibitem{rado} T. Radó. \refweb{https://doi.org/10.1002/j.1538-7305.1962.tb00480.x}{On Non-Computable Functions}. \emph{Bell System Technical Journal}, 41(3), 877--884, 1962.
+\bibitem{game} Mega Crit. \refweb{https://store.steampowered.com/app/2868840/}{Slay the Spire 2}．Steam 版 v0.115.0，卡牌、遗物及战斗结算规则，2026．
+\bibitem{minsky} M. L. Minsky. \emph{Computation: Finite and Infinite Machines}. Prentice-Hall, 1967. Theorem 14.1-1.
+\bibitem{horbach} M. Horbach, M. Voigt, C. Weidenbach. \refweb{https://arxiv.org/abs/1703.01212}{The Universal Fragment of Presburger Arithmetic with Unary Uninterpreted Predicates is Undecidable}. arXiv:1703.01212, 2017, \S\,2.2.
+\end{thebibliography}
+\endgroup
+\end{document}
+
